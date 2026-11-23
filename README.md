@@ -1,7 +1,7 @@
 # GDF Localization Sheets
 
-Bridge between a CSV / Google Sheets data source and a localization backend. Default binding
-pulls strings from a **public** Google Sheet via `gviz/csv` (no OAuth) and writes them into a
+Bridge between a Google Sheets or CSV data source and a localization backend. Default binding
+reads a Google Sheet through a `com.gdf.config-import` data source and writes it into a
 Unity Localization `StringTableCollection`. Backends are pluggable — Lean Localization, a
 custom game service, or a remote CDN can be used instead by implementing one small interface.
 
@@ -10,17 +10,22 @@ Assembly name: `GDF.LocalizationSheets`
 
 ## Features
 
-- `ILocalizationBackend` bridge interface — one method, writes `(key -> value)` pairs for a locale.
-- `UnityLocalizationBackend` default — writes into a Unity Localization `StringTableCollection`; creates missing `StringTable`s for registered locales automatically.
-- `LocalizationSheetsImporter` ScriptableObject pairs a `com.gdf.config-import` data source with a list of `(LocaleCode, SheetName)` entries. Configurable key / value column names (default `Key` / `Value`).
-- Zero-OAuth path for prototypes: paste a public Google Sheet URL into `GoogleSheetsDataSource`, press `Reload`, Unity Localization populates.
-- Production path: swap the data source for `GoogleSheetsOAuthDataSource` when the spreadsheet goes private — all other wiring stays the same.
-- Inspector `Reload` and `Open in browser` buttons; `Tools/GDF/Reload All Localization` menu runs every importer at once.
+- `ILocalizationBackend` bridge interface: checks a locale before writing, then writes `(key -> value)` pairs for it.
+- `UnityLocalizationBackend` default: updates entries of a Unity Localization `StringTableCollection` in place, so comments
+  and other entry metadata survive; adds new keys and saves the shared key list with the table; removes keys that left
+  the sheet; creates missing `StringTable`s for registered locales.
+- `LocalizationSheetsImporter` pairs a `com.gdf.config-import` data source with `(LocaleCode, SheetName)` entries.
+  Configurable key / value column names (default `Key` / `Value`).
+- All languages or none: every locale is read and checked first; on any error (missing tab, unregistered locale, empty or
+  duplicate key, one locale listed twice) nothing is written.
+- Text arrives as the sheet shows it (`50%` stays `50%`). Keys and headers are trimmed.
+- Inspector `Reload` and `Open in browser` buttons; `Tools/GDF/Reload All Localization` runs every importer as one
+  import; a batch-mode CLI exits with 1 on any error.
 
 ## Requirements
 
 - Unity `6000.0+`
-- `com.gdf.config-import` `1.0.0+` (the CSV / Google Sheets pipeline)
+- `com.gdf.config-import` `2.0.0+` (the Google Sheets / CSV data sources)
 - `com.unity.localization` `1.5.5+` (the default backend target)
 
 ## Installation (UPM via Git)
@@ -28,7 +33,7 @@ Assembly name: `GDF.LocalizationSheets`
 Add this dependency to `Packages/manifest.json`:
 
 ```json
-"com.gdf.localization-sheets": "https://github.com/AlexPyriel/LocalizationSheets.git#v1.0.1"
+"com.gdf.localization-sheets": "https://github.com/AlexPyriel/LocalizationSheets.git#v2.0.0"
 ```
 
 For development tracking (not recommended for production), use `#main` instead of a tag.
@@ -36,7 +41,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/LocalizationSheets.git#v1.0.1`
+- `https://github.com/AlexPyriel/LocalizationSheets.git#v2.0.0`
 
 ## Usage
 
@@ -47,10 +52,11 @@ asset or let the first interaction create one. Register the locales you need (`e
 Create a `StringTableCollection` from `Window -> Asset Management -> Localization Tables`
 (`Table Collection Name` can be anything — e.g. `UI`).
 
-### 2. Create a public Google Sheet
+### 2. Create a Google Sheet
 
 A single spreadsheet with one tab per locale. First row = header. Columns = at least `Key`
-and `Value`. Share with `Anyone with the link - Viewer`.
+and `Value`. For `GoogleSheetsDataSource` share it with `Anyone with the link - Viewer` and set the API key on the
+data source (see `com.gdf.config-import`); for a private sheet use `GoogleSheetsOAuthDataSource`.
 
 Example `en` tab:
 
@@ -68,7 +74,12 @@ Example `en` tab:
 - `Locales`: one entry per `(LocaleCode, SheetName)` pair (`en` -> `en`, `ru` -> `ru`, …).
 - `Key Column Name` / `Value Column Name`: defaults are `Key` / `Value`.
 
-Click `Reload` — the string tables fill in. Click `Open in browser` to inspect the sheet.
+Click `Reload` — the string tables fill in, or nothing changes and every problem is logged. Click `Open in browser` to
+inspect the sheet. From CI:
+
+```bash
+unity -batchmode -quit -executeMethod GDF.LocalizationSheets.Editor.Cli.ReloadAll
+```
 
 ### 4. Use Unity Localization in game code
 
@@ -84,8 +95,8 @@ string resolved = greeting.GetLocalizedString();
 ### 5. Custom backend
 
 Target Lean Localization or a game-local service by implementing `GDF.LocalizationSheets.ILocalizationBackend`
-and calling `importer.Reload(myBackend)` manually. The default `Reload()` keeps using
-`UnityLocalizationBackend`.
+(`CanWrite` and `Write`) and calling `importer.Reload(myBackend)`, which returns an `ImportResult`. The default
+`Reload()` keeps using `UnityLocalizationBackend`.
 
 ## Assembly Definition Notes
 

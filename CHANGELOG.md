@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.0] - 2026-11-23
+
+Breaking release: depends on `com.gdf.config-import` 2.0.0 and its data source contract.
+
+### Changed
+
+- `Reload()` and `Reload(backend)` return an `ImportResult`; `LocalizationImportRunner` runs importers for the menu
+  and the new CLI `GDF.LocalizationSheets.Editor.Cli.ReloadAll`.
+- `ILocalizationBackend.CanWrite` checks a locale before anything is written.
+- Cells are read as displayed in the sheet.
+- Keys removed from a sheet are removed from that locale's table.
+- Depends on `com.gdf.config-import >= 2.0.0`.
+
+### Fixed
+
+- New keys are saved: the shared key list is marked and saved with the table.
+- A failed locale no longer leaves other locales updated; errors are reported instead of "reload complete".
+- Entry metadata (comments, smart format and other per-entry data) survives an import.
+- Duplicate keys and one locale listed twice are errors; spaces around keys and headers are trimmed.
+
 ## [1.0.1] - 2026-11-02
 
 ### Changed

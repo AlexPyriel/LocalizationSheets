@@ -1,15 +1,17 @@
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Localization;
-using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 
 namespace GDF.LocalizationSheets.Editor
 {
     /// <summary>
     /// Default <see cref="ILocalizationBackend"/>: writes entries into a Unity Localization
-    /// <c>StringTableCollection</c>. One collection carries every locale; the backend picks (or
-    /// creates) the <c>StringTable</c> matching the <paramref name="localeCode"/>.
+    /// <c>StringTableCollection</c>. One collection carries every locale; the backend picks (or creates) the
+    /// <c>StringTable</c> matching the locale code. Entries are updated in place, so their metadata (comments, smart
+    /// format and other per-entry data) survives an import; the shared key list is saved together with the table.
     /// </summary>
     public sealed class UnityLocalizationBackend : ILocalizationBackend
     {
@@ -19,64 +21,83 @@ namespace GDF.LocalizationSheets.Editor
         /// <param name="collection">Target collection. Must be non-null.</param>
         public UnityLocalizationBackend(StringTableCollection collection)
         {
-            _collection = collection != null ? collection : throw new System.ArgumentNullException(nameof(collection));
+            _collection = collection != null ? collection : throw new ArgumentNullException(nameof(collection));
         }
 
         /// <inheritdoc />
         public string Name => $"UnityLocalization({_collection.name})";
 
         /// <inheritdoc />
-        public void Write(string localeCode, IReadOnlyDictionary<string, string> entries)
+        public bool CanWrite(string localeCode, out string error)
         {
-            if (string.IsNullOrEmpty(localeCode))
+            if (FindTable(localeCode) != null || FindLocale(localeCode) != null)
             {
-                Debug.LogWarning("[LocalizationSheets] Write called with an empty locale code; skipped.");
-                return;
+                error = null;
+                return true;
             }
 
-            StringTable target = FindOrCreateTable(localeCode);
-            if (target == null)
-            {
-                Debug.LogError($"[LocalizationSheets] No StringTable for locale '{localeCode}' and failed to create one.");
-                return;
-            }
-
-            target.Clear();
-            foreach (KeyValuePair<string, string> entry in entries)
-            {
-                if (string.IsNullOrEmpty(entry.Key))
-                    continue;
-
-                target.AddEntry(entry.Key, entry.Value ?? string.Empty);
-            }
-
-            EditorUtility.SetDirty(target);
-            EditorUtility.SetDirty(_collection);
-            AssetDatabase.SaveAssets();
+            error = $"Locale '{localeCode}' is not registered in the Localization settings. Add it via Edit -> Project Settings -> Localization first.";
+            return false;
         }
 
-        private StringTable FindOrCreateTable(string localeCode)
+        /// <inheritdoc />
+        public void Write(string localeCode, IReadOnlyDictionary<string, string> entries)
+        {
+            StringTable table = FindTable(localeCode);
+            if (table == null)
+            {
+                Locale locale = FindLocale(localeCode) ?? throw new InvalidOperationException($"Locale '{localeCode}' is not registered.");
+                _collection.AddNewTable(locale.Identifier);
+                table = (StringTable)_collection.GetTable(locale.Identifier);
+            }
+
+            List<string> removed = new List<string>();
+            foreach (StringTableEntry existing in table.Values)
+            {
+                if (existing.Key != null && !entries.ContainsKey(existing.Key))
+                    removed.Add(existing.Key);
+            }
+
+            foreach (string key in removed)
+                table.RemoveEntry(key);
+
+            foreach (KeyValuePair<string, string> entry in entries)
+            {
+                StringTableEntry current = table.GetEntry(entry.Key);
+                if (current != null)
+                    current.Value = entry.Value ?? string.Empty;
+                else
+                    table.AddEntry(entry.Key, entry.Value ?? string.Empty);
+            }
+
+            // A new key lives in the shared data; without marking it the key is lost on the next editor restart.
+            EditorUtility.SetDirty(table);
+            EditorUtility.SetDirty(table.SharedData);
+            EditorUtility.SetDirty(_collection);
+            AssetDatabase.SaveAssetIfDirty(table);
+            AssetDatabase.SaveAssetIfDirty(table.SharedData);
+            AssetDatabase.SaveAssetIfDirty(_collection);
+        }
+
+        private StringTable FindTable(string localeCode)
         {
             foreach (StringTable table in _collection.StringTables)
             {
-                if (table == null || table.LocaleIdentifier.Code == null)
-                    continue;
-
-                if (string.Equals(table.LocaleIdentifier.Code, localeCode, System.StringComparison.OrdinalIgnoreCase))
+                if (table != null && string.Equals(table.LocaleIdentifier.Code, localeCode, StringComparison.OrdinalIgnoreCase))
                     return table;
             }
 
-            // No table for this locale yet — try to add one if the project has the locale registered.
-            foreach (UnityEngine.Localization.Locale locale in UnityEditor.Localization.LocalizationEditorSettings.GetLocales())
-            {
-                if (!string.Equals(locale.Identifier.Code, localeCode, System.StringComparison.OrdinalIgnoreCase))
-                    continue;
+            return null;
+        }
 
-                _collection.AddNewTable(locale.Identifier);
-                return (StringTable)_collection.GetTable(locale.Identifier);
+        private static Locale FindLocale(string localeCode)
+        {
+            foreach (Locale locale in LocalizationEditorSettings.GetLocales())
+            {
+                if (string.Equals(locale.Identifier.Code, localeCode, StringComparison.OrdinalIgnoreCase))
+                    return locale;
             }
 
-            Debug.LogError($"[LocalizationSheets] Locale '{localeCode}' is not registered in LocalizationSettings. Add it via Edit -> Project Settings -> Localization first.");
             return null;
         }
     }

@@ -10,6 +10,7 @@ namespace GDF.LocalizationSheets.Editor
     [CustomEditor(typeof(LocalizationSheetsImporter))]
     public sealed class LocalizationSheetsImporterEditor : UnityEditor.Editor
     {
+        /// <inheritdoc />
         public override void OnInspectorGUI()
         {
             DrawDefaultInspector();
@@ -22,8 +23,7 @@ namespace GDF.LocalizationSheets.Editor
                 GUI.enabled = importer.DataSource != null && importer.Collection != null;
                 if (GUILayout.Button("Reload", GUILayout.Height(28)))
                 {
-                    importer.Reload();
-                    Debug.Log($"[LocalizationSheets] '{importer.name}' reload complete.");
+                    LocalizationImportRunner.Log($"[LocalizationSheets] '{importer.name}':", importer.Reload());
                 }
 
                 string browseUrl = importer.DataSource?.GetBrowseUrl();
