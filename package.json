@@ -12,7 +12,7 @@
     "url": "https://github.com/AlexPyriel/LocalizationSheets.git"
   },
   "dependencies": {
-    "com.gdf.config-import": "https://github.com/AlexPyriel/ConfigImport.git#v2.0.0",
+    "com.gdf.config-import": "2.0.0",
     "com.unity.localization": "1.5.5"
   },
   "keywords": [
