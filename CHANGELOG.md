@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.0] - 2026-11-23
+## [2.0.0] - 2026-11-29
 
 Breaking release: depends on `com.gdf.config-import` 2.0.0 and its data source contract.
 
