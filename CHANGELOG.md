@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.0.0] - Unreleased
+
+### Changed (breaking)
+
+- Requires `com.gdf.config-import` 3.0.0. The package's own API does not change.
+
 ## [2.0.0] - 2026-11-29
 
 Breaking release: depends on `com.gdf.config-import` 2.0.0 and its data source contract.
