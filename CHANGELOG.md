@@ -2,6 +2,8 @@
 
 ## [3.0.0] - 2026-11-30
 
+Breaking release: requires `com.gdf.config-import` 3.0.0; the LocalizationSheets API does not change.
+
 ### Changed (breaking)
 
 - Requires `com.gdf.config-import` 3.0.0. The package's own API does not change.
