@@ -25,7 +25,7 @@ Assembly name: `GDF.LocalizationSheets`
 ## Requirements
 
 - Unity `6000.0+`
-- `com.gdf.config-import` `2.0.0+` (the Google Sheets / CSV data sources)
+- `com.gdf.config-import` `4.0.0+` (the Google Sheets / CSV data sources)
 - `com.unity.localization` `1.5.5+` (the default backend target)
 
 ## Installation (UPM via Git)
