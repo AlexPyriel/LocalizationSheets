@@ -1,5 +1,9 @@
 # GDF Localization Sheets
 
+> **Moved:** replaced by [`com.gdf.localization`](https://github.com/AlexPyriel/Localization), which imports one tab with
+> a column per language and adds the runtime. This package gets no new features; see
+> [Moving from com.gdf.localization-sheets](https://github.com/AlexPyriel/Localization#moving-from-comgdflocalization-sheets).
+
 Bridge between a Google Sheets or CSV data source and a localization backend. Default binding
 reads a Google Sheet through a `com.gdf.config-import` data source and writes it into a
 Unity Localization `StringTableCollection`. Backends are pluggable — Lean Localization, a

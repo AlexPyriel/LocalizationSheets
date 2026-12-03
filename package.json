@@ -1,6 +1,6 @@
 {
   "name": "com.gdf.localization-sheets",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "displayName": "GDF Localization Sheets",
   "description": "Bridge between Google Sheets or CSV files and localization backends, all languages or none. Default binding writes into Unity Localization StringTables and keeps entry metadata; the ILocalizationBackend interface lets custom backends plug in. Uses com.gdf.config-import data sources.",
   "unity": "6000.0",

@@ -1,5 +1,9 @@
 # Changelog
 
+## [4.0.1] - 2026-12-03
+
+Patch release: the package moved to com.gdf.localization. No code changes.
+
 ## [4.0.0] - 2026-12-02
 
 Breaking release: requires `com.gdf.config-import` 4.0.0; the LocalizationSheets API does not change.
